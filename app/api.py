@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException
 import nflreadpy as nfl
 
-from app.stats import get_player_stat
+from app.stats import (get_player_stat, get_stat_leaders, compare_players, get_recent_player_stats)
 from app.fantasy import calculate_fantasy_points, get_recent_fantasy_performance
 
 app = FastAPI(title="NFL Statistics Analyst API")
@@ -80,3 +80,44 @@ def recent_fantasy_performance(player_name: str, scoring: str, num_games: int):
 
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/leaders/{stat}")
+def stat_leaders(stat: str, limit: int=10):
+
+    try:
+        leaders = get_stat_leaders(player_stats, stat, limit)
+        leaders_dict = leaders.to_dict()
+
+        return {
+            "stat": stat,
+            "limit": limit,
+            "season": 2026,
+            "leaders": leaders_dict
+        }
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+@app.get("/compare")
+def player_comparison(player1: str, player2: str, stat: str):
+    try:
+        comparison_result = compare_players(player_stats, player1, player2, stat)
+        return comparison_result
+
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
+@app.get("/players/{player_name}/stats/{stat}/recent")
+def recent_player_stats(player_name: str, stat: str, num_games: int=3):
+    try:
+        recent_total = get_recent_player_stats(player_stats, player_name, stat, num_games)
+        return{
+            "player": player_name,
+            "stat": stat,
+            "num_games": num_games,
+            "season": 2026,
+            "value": float(recent_total)
+        }
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))

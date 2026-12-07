@@ -149,3 +149,53 @@ Date: 14 November 2026
 - All 32 automated tests passed.
 - Successful API requests returned HTTP 200.
 - Invalid inputs returned HTTP 400.
+
+
+## Session 8 - FastAPI Integration
+**Completed:** 7 December 2026
+
+### Objectives Completed
+- Reviewed existing backend functionality.
+- Implemented the statistics leaderboard API endpoint.
+- Implemented the player comparison API endpoint.
+- Implemented the recent player statistics API endpoint.
+- Added configurable leaderboard limits.
+- Standardised regular-season filtering across statistics functions.
+- Manually tested the new endpoints using Swagger.
+- Added 13 automated test cases.
+- Successfully ran the complete test suite.
+
+### Concepts Learned
+- FastAPI path and query parameters.
+- Default function parameters.
+- HTTP exception handling.
+- Accessing nested dictionaries.
+- Pandas Series: `.index` and `.iloc`.
+- Running individual pytest tests.
+- Pytest parameterization using `@pytest.mark.parametrize`.
+- Reusable test fixtures using `@pytest.fixture`.
+- Using monkeypatch to temporarily replace live data.
+- Deterministic testing with fixed sample datasets.
+- Combining Python lists using the `+` operator.
+
+### Testing Results
+- Previous test count: 32
+- New test count: 45
+- Failed tests: 0
+- All tests passed.
+
+### Areas for Further Practice
+- Accessing nested data structures.
+- Distinguishing between Pandas Series and DataFrames.
+- Writing tests independently.
+- Understanding fixtures and monkeypatch.
+
+### Future Improvements
+- Add postseason support.
+- Standardise API response field names.
+- Preserve decimal precision in player comparisons.
+- Reduce dependency on live data in existing API tests.
+- Remove initial dataset loading dependency from automated tests.
+- Investigate the dependency deprecation warning.
+
+

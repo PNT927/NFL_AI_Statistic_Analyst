@@ -1,8 +1,25 @@
 from fastapi.testclient import TestClient
 from app.api import app
+import pytest
+import pandas as pd
 
 client = TestClient(app)
 
+@pytest.fixture
+def sample_player_stats():
+    player_stats = pd.DataFrame({
+        "player_display_name": ["Bijan Robinson","Bijan Robinson", "Bijan Robinson", "Jahmyr Gibbs", "Jahmyr Gibbs",
+                                "Jahmyr Gibbs", "Bijan Robinson"],
+        "week": [1,2,3,1,2,3,19],
+        "rushing_yards": [100, 85, 120, 90, 110, 80, 150],
+        "season_type" : (["REG"] * 6 + ["POST"])
+    })
+
+    return player_stats
+
+@pytest.fixture
+def mock_player_stats(monkeypatch, sample_player_stats):
+    monkeypatch.setattr("app.api.player_stats", sample_player_stats)
 
 def test_home_endpoint():
     response = client.get("/")
@@ -106,3 +123,66 @@ def test_recent_fantasy_endpoint_invalid_scoring():
 
     assert response.status_code == 400
     assert response.json()["detail"] == "Unsupported scoring format"
+
+def test_stat_leaders_endpoint(mock_player_stats):
+    response = client.get("/leaders/rushing_yards?limit=2")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["stat"] == "rushing_yards"
+    assert data["limit"] == 2
+    assert data["season"] == 2026
+
+    assert len(data["leaders"]) == 2
+    assert data["leaders"]["Bijan Robinson"] == 305
+    assert data["leaders"]["Jahmyr Gibbs"] == 280
+
+@pytest.mark.parametrize("limit", [0, -1])
+def test_stat_leaders_invalid_limit(mock_player_stats, limit):
+    url = f"/leaders/rushing_yards?limit={limit}"
+    response = client.get(url)
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Limit must be greater than zero."
+
+
+def test_player_comparison_endpoint(mock_player_stats):
+    url = "/compare?player1=Bijan%20Robinson&player2=Jahmyr%20Gibbs&stat=rushing_yards"
+    response = client.get(url)
+    assert response.status_code == 200
+    data = response.json()
+
+
+    assert data["player1"] == "Bijan Robinson"
+    assert data["player1_total"] == 305
+    assert data["player2"] == "Jahmyr Gibbs"
+    assert data["player2_total"] == 280
+    assert data["stat"] == "rushing_yards"
+    assert data["leader"] == "Bijan Robinson"
+    assert data["difference"] == 25
+
+def test_player_comparison_invalid_player(mock_player_stats):
+    url = "/compare?player1=Fake%20Player&player2=Jahmyr%20Gibbs&stat=rushing_yards"
+    response = client.get(url)
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Player Fake Player not found. Check the player's name and spelling."
+#     or  assert "not found" in response.json()["detail"] which Checks part of the error message instead of the whole
+#     thing
+
+def test_recent_player_stats_endpoint(mock_player_stats):
+    url = "/players/Bijan%20Robinson/stats/rushing_yards/recent?num_games=2"
+    response = client.get(url)
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["player"] == "Bijan Robinson"
+    assert data["stat"] == "rushing_yards"
+    assert data["num_games"] == 2
+    assert data["season"] == 2026
+    assert data["value"] == 205.0
+
+@pytest.mark.parametrize("num_games", [0, -1])
+def test_recent_player_stats_invalid_game_count(mock_player_stats, num_games):
+    url = f"/players/Bijan%20Robinson/stats/rushing_yards/recent?num_games={num_games}"
+    response = client.get(url)
+    assert response.status_code == 400
+    assert "must be greater than zero" in response.json()["detail"]

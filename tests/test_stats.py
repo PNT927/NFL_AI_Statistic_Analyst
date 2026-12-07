@@ -7,7 +7,8 @@ def test_get_player_stat():
     player_stats = pd.DataFrame({
         "player_display_name": ["Bijan Robinson", "Bijan Robinson", "Jahmyr Gibbs"],
         "week": [1, 2, 1],
-        "rushing_yards": [100, 85, 120]
+        "rushing_yards": [100, 85, 120],
+        "season_type": ["REG", "REG", "REG"]
     })
 
     result = get_player_stat(
@@ -27,7 +28,8 @@ def test_invalid_player():
     # Create a dataset containing only Bijan Robinson.
     player_stats = pd.DataFrame({
         "player_display_name": ["Bijan Robinson"],
-        "rushing_yards": [100]
+        "rushing_yards": [100],
+        "season_type": ["REG"]
     })
 
     # We EXPECT a ValueError because "Fake Player" isn't in the dataset.
@@ -53,7 +55,9 @@ def test_get_stat_leaders():
             "Ja'Marr Chase"
         ],
         "week": [1, 1, 2, 1, 2],
-        "receiving_yards": [100, 150, 80, 120, 90]
+        "receiving_yards": [100, 150, 80, 120, 90],
+        "season_type": ["REG", "REG", "REG", "REG", "REG"]
+    #     or you could do "season_type": ["REG"] * 5
     })
 
     # Call our leaderboard function.
@@ -72,7 +76,9 @@ def test_invalid_leaderboard_stat():
     # Create a small dataset containing only rushing yards.
     player_stats = pd.DataFrame({
         "player_display_name": ["Bijan Robinson"],
-        "rushing_yards": [100]
+        "rushing_yards": [100],
+        "season_type": ["REG"]
+
     })
 
     # We expect the function to raise a ValueError.
@@ -92,7 +98,8 @@ def test_get_recent_player_stats():
             "Patrick Mahomes"
         ],
         "week": [1, 2, 3, 4],
-        "passing_yards": [250, 300, 275, 325]
+        "passing_yards": [250, 300, 275, 325],
+        "season_type": ["REG", "REG", "REG", "REG"]
     })
 
     # Calculate passing yards from the two most recent games.
@@ -118,7 +125,8 @@ def test_compare_players():
             "Jahmyr Gibbs"
         ],
         "week": [1, 1, 2, 2],
-        "rushing_yards": [120, 90, 85, 110]
+        "rushing_yards": [120, 90, 85, 110],
+        "season_type": ["REG", "REG", "REG", "REG"]
     })
 
     # Compare both players' total rushing yards.
@@ -143,7 +151,8 @@ def test_invalid_player_stat():
     # Create a dataset with one player and one available statistic.
     player_stats = pd.DataFrame({
         "player_display_name": ["Patrick Mahomes"],
-        "passing_yards": [300]
+        "passing_yards": [300],
+        "season_type": ["REG"]
     })
 
     # We expect a ValueError because rushing_yards is not a column.
@@ -166,7 +175,8 @@ def test_compare_players_tie():
             "Jahmyr Gibbs"
         ],
         "week": [1, 1, 2, 2],
-        "rushing_yards": [100, 120, 80, 60]
+        "rushing_yards": [100, 120, 80, 60],
+        "season_type": ["REG", "REG", "REG", "REG"]
     })
 
     # Compare both players.
@@ -192,7 +202,8 @@ def test_recent_player_stats_zero_games():
     player_stats = pd.DataFrame({
         "player_display_name": ["Patrick Mahomes"],
         "week": [1],
-        "passing_yards": [300]
+        "passing_yards": [300],
+        "season_type": ["REG"]
     })
 
     # We expect a ValueError because zero games is invalid.
@@ -208,7 +219,8 @@ def test_recent_player_stats_zero_games():
 def test_compare_players_second_player_wins():
     player_stats = pd.DataFrame({
         "player_display_name": ["Bijan Robinson", "Jahmyr Gibbs"],
-        "rushing_yards": [80, 120]
+        "rushing_yards": [80, 120],
+        "season_type": ["REG", "REG"]
     })
 
     result = compare_players(
@@ -220,3 +232,69 @@ def test_compare_players_second_player_wins():
 
     assert result["leader"] == "Jahmyr Gibbs"
     assert result["difference"] == 40
+
+def test_regular_season_filtering():
+    player_stats = pd.DataFrame({
+        "player_display_name": ["Bijan Robinson", "Bijan Robinson", "Bijan Robinson"],
+        "week": [1, 2, 19],
+        "rushing_yards": [100, 85, 150],
+        "season_type": ["REG", "REG", "POST"]
+    })
+
+    result = get_player_stat(
+        player_stats,
+        "Bijan Robinson",
+        "rushing_yards"
+    )
+
+    assert result == 185
+
+def test_get_stat_leaders_limit():
+    player_stats = pd.DataFrame({
+        "player_display_name": ["CeeDee Lamb", "Ja'Marr Chase", "Justin Jefferson", "A.J. Brown"],
+        "receiving_yards": [180, 240, 120, 200],
+        "season_type": ["REG", "REG", "REG", "REG"]
+    })
+
+    result = get_stat_leaders(
+        player_stats,
+        "receiving_yards",
+        2
+    )
+    assert len(result) == 2
+    assert result.index[0] == "Ja'Marr Chase"
+    assert result.index[1] == "A.J. Brown"
+
+@pytest.mark.parametrize("limit", [0, -1])
+# ^^^ allows us to run same test with different inputs
+def test_get_stat_leaders_invalid_limit(limit):
+    player_stats = pd.DataFrame({
+        "player_display_name" : ["Bijan Robinson", "Jahmyr Gibbs"],
+        "rushing_yards": [100, 120],
+        "season_type": ["REG"]*2
+    })
+
+    with pytest.raises(ValueError):
+        get_stat_leaders(
+            player_stats,
+            "rushing_yards",
+            limit
+        )
+
+def test_get_stat_leaders_regular_season():
+    player_stats = pd.DataFrame({
+        "player_display_name": ["Bijan Robinson", "Jahmyr Gibbs", "Bijan Robinson"],
+        "rushing_yards": [100, 120, 150],
+        "season_type": ["REG", "REG", "POST"]
+    })
+
+    result = get_stat_leaders(
+        player_stats,
+        "rushing_yards"
+    #     ommitted the limit as it just defaults to 10 anyway
+    )
+
+    assert result.index[0] == "Jahmyr Gibbs"
+    assert result.index[1] == "Bijan Robinson"
+    assert result.iloc[0] == 120
+    assert result.iloc[1] == 100

@@ -1,5 +1,6 @@
 def get_player_data(player_stats, player_name):
-    player_data = player_stats[player_stats["player_display_name"] == player_name]
+    player_data = player_stats[(player_stats["player_display_name"] == player_name) &
+    (player_stats["season_type"] == "REG")]
     return player_data
 
 def get_player_stat(player_stats, player_name, stat):
@@ -14,15 +15,20 @@ def get_player_stat(player_stats, player_name, stat):
     total = player_data[stat].sum()
     return total
 
-def get_stat_leaders(player_stats, stat):
+def get_stat_leaders(player_stats, stat, limit=10 ):
     if stat not in player_stats.columns:
         raise ValueError(f"statistic '{stat}' is not supported. ")
 
-    leaders = (player_stats
+    if limit <= 0:
+        raise ValueError("Limit must be greater than zero.")
+
+    regular_season_stats = player_stats[player_stats["season_type"] == "REG"]
+
+    leaders = (regular_season_stats
                .groupby("player_display_name")[stat]
                .sum()
                .sort_values( ascending=False)
-               .head(10)
+               .head(limit)
                )
     return leaders
 
