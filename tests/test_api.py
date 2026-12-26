@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 from app.api import app
+from app.defense import SCORING_RULES
 import pytest
 import pandas as pd
 
@@ -186,3 +187,99 @@ def test_recent_player_stats_invalid_game_count(mock_player_stats, num_games):
     response = client.get(url)
     assert response.status_code == 400
     assert "must be greater than zero" in response.json()["detail"]
+
+
+# Defensive analysis API tests
+
+@pytest.fixture
+def mock_defensive_data(monkeypatch):
+    data = pd.DataFrame({
+        "opponent_team": ["PHI", "PHI", "PHI", "PHI"],
+        "position": ["RB", "RB", "QB", "RB"],
+        "game_id": ["game1", "game1", "game2", "game3"],
+        "season_type": ["REG", "REG", "REG", "POST"],
+    })
+
+    for stat in SCORING_RULES:
+        data[stat] = 0
+
+    data["rushing_yards"] = [100, 50, 20, 200]
+    data["rushing_tds"] = [1, 0, 0, 1]
+    data["receptions"] = [4, 2, 0, 3]
+
+    monkeypatch.setattr("app.api.player_stats", data)
+
+
+def test_defensive_stats_endpoint(mock_defensive_data):
+    response = client.get("/defense/PHI/stats/rushing_yards")
+
+    assert response.status_code == 200
+
+    result = response.json()
+
+    assert result["team"] == "PHI"
+    assert result["stat"] == "rushing_yards"
+    assert result["games_played"] == 2
+    assert result["total_allowed"] == 170
+    assert result["average_allowed"] == 85
+
+
+@pytest.mark.parametrize("scoring, total, average", [
+    ("standard", 21.0, 10.5),
+    ("half_ppr", 24.0, 12.0),
+    ("ppr", 27.0, 13.5),
+])
+def test_defense_fantasy_endpoint(
+    mock_defensive_data, scoring, total, average
+):
+    response = client.get(
+        f"/defense/PHI/fantasy/RB?scoring={scoring}"
+    )
+
+    assert response.status_code == 200
+
+    result = response.json()
+
+    assert result["scoring"] == scoring
+    assert result["games_played"] == 2
+    assert result["total_points_allowed"] == total
+    assert result["average_points_allowed"] == average
+
+
+def test_defense_default_scoring(mock_defensive_data):
+    response = client.get("/defense/PHI/fantasy/RB")
+
+    assert response.status_code == 200
+    assert response.json()["scoring"] == "standard"
+    assert response.json()["total_points_allowed"] == 21.0
+
+
+@pytest.mark.parametrize("endpoint, expected_error", [
+    (
+        "/defense/XYZ/stats/rushing_yards",
+        "not found"
+    ),
+    (
+        "/defense/PHI/stats/week",
+        "not supported"
+    ),
+    (
+        "/defense/XYZ/fantasy/RB",
+        "not found"
+    ),
+    (
+        "/defense/PHI/fantasy/GK",
+        "not supported"
+    ),
+    (
+        "/defense/PHI/fantasy/RB?scoring=invalid",
+        "Unsupported scoring format"
+    ),
+])
+def test_invalid_defense_endpoints(
+    mock_defensive_data, endpoint, expected_error
+):
+    response = client.get(endpoint)
+
+    assert response.status_code == 400
+    assert expected_error in response.json()["detail"]

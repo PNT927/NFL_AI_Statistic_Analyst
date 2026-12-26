@@ -190,12 +190,51 @@ Date: 14 November 2026
 - Writing tests independently.
 - Understanding fixtures and monkeypatch.
 
-### Future Improvements
-- Add postseason support.
-- Standardise API response field names.
-- Preserve decimal precision in player comparisons.
-- Reduce dependency on live data in existing API tests.
-- Remove initial dataset loading dependency from automated tests.
-- Investigate the dependency deprecation warning.
 
 
+
+# Session 9 - Defensive Matchup Analysis
+
+### Objectives Completed
+- Explored defensive matchup data using Pandas.
+- Created a defensive analysis module (`app/defense.py`).
+- Calculated total and average defensive statistics allowed.
+- Calculated fantasy points allowed by position.
+- Supported Standard, Half-PPR and PPR scoring.
+- Integrated defensive analysis into FastAPI.
+- Added 14 unit tests and 10 API tests.
+
+### Concepts Learned and Reinforced
+- Counting unique games using `.nunique()`.
+- Tuple unpacking in for loops.
+- Dynamic DataFrame filtering.
+- Reusing existing fantasy scoring functions.
+- Handling missing values and missing columns.
+- Negative testing and edge cases.
+- FastAPI path and query parameters.
+- Exception handling.
+- Pytest fixtures, parameterisation and monkeypatching.
+
+### New API Endpoints
+- GET `/defense/{team}/stats/{stat}`
+- GET `/defense/{team}/fantasy/{position}`
+
+### Challenges
+- Remembering Pandas filtering syntax.
+- Combining multiple operations inside loops.
+- Incorrect automatic imports in PyCharm.
+- Repetitive manual testing increased development time.
+
+### Improvements Going Forward
+- Practise unfamiliar concepts before reusing code.
+- Reduce repetitive implementation exercises.
+- Use automated tests for most validation scenarios.
+- Revisit automated API testing in Session 10.
+
+### Known Limitations
+- Defensive analysis currently uses regular-season data only.
+- Missing position records are treated as zero fantasy points.
+- Broader data-quality validation remains outstanding.
+
+### Next Session
+Session 10 - Fantasy Recommendation Engine

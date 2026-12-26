@@ -3,6 +3,7 @@ import nflreadpy as nfl
 
 from app.stats import (get_player_stat, get_stat_leaders, compare_players, get_recent_player_stats)
 from app.fantasy import calculate_fantasy_points, get_recent_fantasy_performance
+from app.defense import get_fantasy_points_allowed, get_defensive_stats
 
 app = FastAPI(title="NFL Statistics Analyst API")
 
@@ -119,5 +120,22 @@ def recent_player_stats(player_name: str, stat: str, num_games: int=3):
             "season": 2026,
             "value": float(recent_total)
         }
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+@app.get("/defense/{team}/stats/{stat}")
+def defense_stats(team: str, stat: str):
+    try:
+        defensive_results = get_defensive_stats(player_stats, team, stat)
+        return defensive_results
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
+@app.get("/defense/{team}/fantasy/{position}")
+def defense_fantasy(team: str, position: str, scoring: str = "standard"):
+    try:
+        defensive_result = get_fantasy_points_allowed(player_stats, team, position, scoring)
+        return defensive_result
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
